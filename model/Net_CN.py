@@ -213,6 +213,7 @@ class MDModel(torch.nn.Module):
             text_model_name="RoBERTa-wwm-ext-base-chinese",
             input_resolution=224,
         )
+        self.ClipModel.requires_grad_(False)
 
         feature_emb_size = 320
         img_emb_size = 320
@@ -286,14 +287,19 @@ class MDModel(torch.nn.Module):
         return text_temp_feature, image_temp_feature
 
     @staticmethod
-    def _pad_expert_output(expert_output, batch_size):
-        pad_size = batch_size - expert_output.size(0)
-        if pad_size <= 0:
-            return expert_output
-        with torch.no_grad():
-            padding = expert_output.new_zeros(pad_size, *expert_output.shape[1:])
-        return torch.cat([expert_output, padding], dim=0)
+    def _pad_expert_output(expert_output, batch_size, indices):
+        """Restore domain-specific outputs to their original batch rows."""
+        restored = expert_output.new_zeros(batch_size, *expert_output.shape[1:])
+        return restored.index_copy(0, indices, expert_output[:indices.numel()])
 
+
+    def train(self, mode=True):
+        super().train(mode)
+        # Frozen encoders must also stay in inference mode so dropout is disabled.
+        self.bert.eval()
+        self.image_model.eval()
+        self.ClipModel.eval()
+        return self
 
     def forward(self, **kwargs):
         inputs = kwargs['content'] #[64,197]
@@ -360,7 +366,7 @@ class MDModel(torch.nn.Module):
             text_special_expert_value = []
             for j in range(self.num_expert):
                 expert_output = self.text_experts[i][j](text_category_features[i])
-                expert_output_padded = self._pad_expert_output(expert_output, batch_size)
+                expert_output_padded = self._pad_expert_output(expert_output, batch_size, (id == i).nonzero(as_tuple=True)[0])
                 text_special_expert_value.append(expert_output_padded)
                 
             text_special_expert_outputs.append(text_special_expert_value)
@@ -439,7 +445,7 @@ class MDModel(torch.nn.Module):
             image_special_expert_value = []
             for j in range(self.num_expert):
                 expert_output = self.image_experts[i][j](image_category_features[i])
-                expert_output_padded = self._pad_expert_output(expert_output, batch_size)
+                expert_output_padded = self._pad_expert_output(expert_output, batch_size, (id == i).nonzero(as_tuple=True)[0])
                 image_special_expert_value.append(expert_output_padded)
                 
             image_special_expert_outputs.append(image_special_expert_value)
@@ -526,7 +532,7 @@ class MDModel(torch.nn.Module):
             fusion_special_expert_value = []
             for j in range(self.num_expert):
                 expert_output = self.fusion_experts[i][j](fusion_category_features[i])
-                expert_output_padded = self._pad_expert_output(expert_output, batch_size)
+                expert_output_padded = self._pad_expert_output(expert_output, batch_size, (id == i).nonzero(as_tuple=True)[0])
                 fusion_special_expert_value.append(expert_output_padded)
                 
             fusion_special_expert_outputs.append(fusion_special_expert_value)
