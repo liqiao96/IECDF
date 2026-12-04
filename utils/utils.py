@@ -267,7 +267,7 @@ def metricsTrueFalse(
 
     dataset_name_lower = dataset_name.lower()
 
-    if dataset_name_lower in ("weibo", "weibo21"):
+    if dataset_name_lower == "weibo":
         real_label = 0
         fake_label = 1
     else:
