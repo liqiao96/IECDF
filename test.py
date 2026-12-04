@@ -61,7 +61,7 @@ class Tester:
 
         cfg = DATASET_CONFIG[self.dataset]
 
-        self.root_path = cfg["root"]
+        self.root_path = self.root_path or cfg["root"]
         self.train_path = os.path.join(self.root_path, cfg["train"])
         self.val_path = os.path.join(self.root_path, cfg["val"])
         self.test_path = os.path.join(self.root_path, cfg["test"])
@@ -150,7 +150,7 @@ class Tester:
             out_channels=320,
             dropout=self.dropout,
             category_dict=self.category_dict,
-            domain_num=self.domain_num, dataset_name=self.dataset
+            domain_num=self.domain_num
         )
 
         if self.use_cuda:
@@ -329,9 +329,10 @@ if __name__ == '__main__':
     parser.add_argument('--dataset', default='weibo21')
     parser.add_argument('--max_len', type=int, default=197)
     parser.add_argument('--num_workers', type=int, default=4)
-    parser.add_argument('--bert_vocab_file', default='/root/autodl-tmp/models/chinese_roberta_wwm_ext/vocab.txt')
-    parser.add_argument('--root_path', default='./data/')
-    parser.add_argument('--bert', default='/root/autodl-tmp/models/chinese_roberta_wwm_ext')
+    parser.add_argument('--bert_vocab_file', default='/root/autodl-tmp/models/bert-base-chinese/vocab.txt')
+    parser.add_argument('--root_path', default=None,
+                        help='Override the dataset directory configured for --dataset')
+    parser.add_argument('--bert', default='/root/autodl-tmp/models/bert-base-chinese')
     parser.add_argument('--batchsize', type=int, default=64)
     parser.add_argument('--seed', type=int, default=2025)
     parser.add_argument('--gpu', default='0')
@@ -371,7 +372,7 @@ if __name__ == '__main__':
     args.bert = (
         '/root/autodl-tmp/models/bert-base-uncased'
         if 'finefake' in args.dataset else
-        '/root/autodl-tmp/models/chinese_roberta_wwm_ext'
+        '/root/autodl-tmp/models/bert-base-chinese'
     )
 
     args.domain_num = (6 if 'finefake' in args.dataset else 9)
