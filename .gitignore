@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.bak.*
+.ipynb_checkpoints/
+data/
+param_model/
+*.log
+*.pkl
+*.pth
+*.pt
